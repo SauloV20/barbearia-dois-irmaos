@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="capa">
+  <p class="sobretitulo">Barbearia</p>
+  <h1>Dois Irmãos</h1>
+  <p>Escolha o barbeiro, o serviço e o horário. Reservado é seu.</p>
+  {% if g.tipo == 'barbeiro' %}
+    <a class="botao" href="{{ url_for('barbeiro.painel') }}">Abrir meu painel</a>
+  {% else %}
+    <a class="botao" href="{{ url_for('cliente.agendar') if g.tipo else url_for('publico.cadastro') }}">Agendar horário</a>
+    {% if not g.tipo %}<a class="botao contorno" href="{{ url_for('publico.entrar') }}">Já tenho conta</a>{% endif %}
+  {% endif %}
+</section>
+<div class="colunas">
+  <section>
+    <h2>Serviços</h2>
+    <ul class="tabela">
+      {% for s in servicos %}
+        <li><span>{{ s.nome }} <small>{{ s.duracao_min }} min</small></span><strong>{{ s.preco_centavos|dinheiro }}</strong></li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section>
+    <h2>Barbeiros</h2>
+    <ul class="tabela">
+      {% for b in barbeiros %}<li><span>{{ b.nome }}</span></li>
+      {% else %}<li><span>Equipe em cadastro.</span></li>{% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

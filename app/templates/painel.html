@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Meu painel{% endblock %}
+{% block conteudo %}
+<div class="cabecalho-painel">
+  <div>
+    <p class="sobretitulo">Painel privado</p>
+    <h1>{{ g.usuario.nome }}</h1>
+  </div>
+  <button class="botao pequeno" id="ativar-alertas" type="button">Ativar alertas</button>
+</div>
+<div id="toasts" aria-live="assertive"></div>
+<div id="conteudo-painel"
+     data-avisos="{{ url_for('barbeiro.api_avisos') }}"
+     data-conteudo="{{ url_for('barbeiro.conteudo', data=dia.isoformat()) }}"
+     data-ultimo="{{ ultimo }}">
+  {% include "_painel_conteudo.html" %}
+</div>
+<section>
+  <h2>Avisos recentes</h2>
+  <ul class="tabela" id="lista-avisos">
+    {% for a in avisos %}<li><span>{{ a.texto }}</span><small>{{ a.criado_em|data_curta }} {{ a.criado_em|hora }}</small></li>
+    {% else %}<li class="vazio"><span>Nenhum aviso ainda.</span></li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

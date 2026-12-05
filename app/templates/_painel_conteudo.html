@@ -1,0 +1,84 @@
+<section class="numeros">
+  <div><strong>{{ resumo.hoje }}</strong><span>clientes hoje</span></div>
+  <div><strong>{{ resumo.a_atender }}</strong><span>próximos marcados</span></div>
+  <div><strong>{{ resumo.faturado|dinheiro }}</strong><span>concluído no mês</span></div>
+  <div><strong>{{ resumo.faltas }}</strong><span>faltas no mês</span></div>
+</section>
+
+<div class="colunas">
+  <section class="cartao destaque">
+    <h2>Próximo cliente</h2>
+    {% if resumo.proximo %}
+      <p class="grande">{{ resumo.proximo.inicio|data_curta }} · {{ resumo.proximo.inicio|hora }}</p>
+      <p><strong>{{ resumo.proximo.cliente_nome }}</strong> · {{ resumo.proximo.servico_nome }}</p>
+    {% else %}<p>Nenhum cliente marcado.</p>{% endif %}
+  </section>
+  <section class="cartao">
+    <h2>Próximos 7 dias</h2>
+    <svg class="grafico" viewBox="0 0 280 120" role="img" aria-label="Clientes por dia nos próximos sete dias">
+      {% for s in resumo.semana %}
+        {% set alt = (s.total / resumo.maior * 76)|round|int %}
+        <a href="{{ url_for('barbeiro.painel', data=s.data) }}">
+          <rect class="fundo" x="{{ loop.index0 * 40 }}" y="0" width="40" height="120"/>
+          <rect class="barra" x="{{ loop.index0 * 40 + 8 }}" y="{{ 96 - alt }}" width="24" height="{{ alt + 2 }}" rx="2"/>
+          <text x="{{ loop.index0 * 40 + 20 }}" y="{{ 90 - alt }}">{{ s.total }}</text>
+          <text x="{{ loop.index0 * 40 + 20 }}" y="114">{{ s.rotulo }}</text>
+        </a>
+      {% endfor %}
+    </svg>
+  </section>
+</div>
+
+{% if resumo.atrasados %}
+<section class="cartao pendencias">
+  <h2>Falta encerrar ({{ resumo.pendentes }})</h2>
+  {% for a in resumo.atrasados %}
+    <div class="linha-ag">
+      <p>{{ a.inicio|data_curta }} {{ a.inicio|hora }} · <strong>{{ a.cliente_nome }}</strong> · {{ a.servico_nome }}</p>
+      <div class="acoes">
+        {% for acao, rotulo in [('concluido','Concluído'),('faltou','Faltou')] %}
+        <form method="post" action="{{ url_for('barbeiro.acao', agendamento_id=a.id, acao=acao) }}">
+          <input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="data" value="{{ dia.isoformat() }}">
+          <button class="botao contorno pequeno">{{ rotulo }}</button>
+        </form>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section>
+  <div class="navegar">
+    <a href="{{ url_for('barbeiro.painel', data=anterior.isoformat()) }}" aria-label="Dia anterior">‹</a>
+    <h2>Agenda de {{ dia_texto }}{% if dia == hoje %} (hoje){% endif %}</h2>
+    <a href="{{ url_for('barbeiro.painel', data=seguinte.isoformat()) }}" aria-label="Próximo dia">›</a>
+  </div>
+  {% for i in itens %}
+    {% if i.tipo == 'bloqueio' %}
+      <article class="item bloqueio"><time>{{ i.inicio|hora }}</time><div><p>Bloqueado até {{ i.fim|hora }}{% if i.motivo %} · {{ i.motivo }}{% endif %}</p></div></article>
+    {% else %}
+      <article class="item {{ i.status }}">
+        <time>{{ i.inicio|hora }}</time>
+        <div>
+          <p><strong>{{ i.cliente_nome }}</strong> <span class="selo {{ i.status }}">{{ {'faltou':'faltou','concluido':'concluído','cancelado':'cancelado','confirmado':'confirmado'}[i.status] }}</span></p>
+          <p>{{ i.servico_nome }} · até {{ i.fim|hora }} · {{ i.preco_centavos|dinheiro }}</p>
+          <p><small>{{ i.cliente_telefone|telefone }}{% if i.observacao %} · “{{ i.observacao }}”{% endif %}</small></p>
+          <div class="acoes">
+            <a class="botao whatsapp pequeno" href="{{ i.link }}" target="_blank" rel="noopener noreferrer">{{ 'Avisar cliente' if i.status == 'cancelado' else 'WhatsApp' }}</a>
+            {% if i.status == 'confirmado' %}
+              {% for acao, rotulo in ([('concluido','Concluído'),('faltou','Faltou')] if i.comecou else []) + [('cancelado','Cancelar')] %}
+                <form method="post" action="{{ url_for('barbeiro.acao', agendamento_id=i.id, acao=acao) }}"{% if acao == 'cancelado' %} data-confirmar="Cancelar o horário deste cliente?"{% endif %}>
+                  <input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="data" value="{{ dia.isoformat() }}">
+                  <button class="botao contorno pequeno">{{ rotulo }}</button>
+                </form>
+              {% endfor %}
+            {% endif %}
+          </div>
+        </div>
+      </article>
+    {% endif %}
+  {% else %}
+    <p class="cartao">Nada marcado neste dia.</p>
+  {% endfor %}
+</section>

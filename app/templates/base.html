@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Agende seu horário{% endblock %} · {{ config.NOME_BARBEARIA }}</title>
+  <meta name="theme-color" content="#14181f">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+  <link rel="icon" href="{{ url_for('static', filename='icone-192.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icone-192.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="{{ url_for('publico.inicio') }}">
+      <span class="poste" aria-hidden="true"></span>
+      <span>{{ config.NOME_BARBEARIA }}</span>
+    </a>
+    <nav>
+      {% if g.tipo == 'cliente' %}
+        <a href="{{ url_for('cliente.agendar') }}">Agendar</a>
+        <a href="{{ url_for('cliente.meus_horarios') }}">Meus horários</a>
+      {% elif g.tipo == 'barbeiro' %}
+        <a href="{{ url_for('barbeiro.painel') }}">Meu painel</a>
+        <a href="{{ url_for('barbeiro.ajustes') }}">Ajustes</a>
+        {% if g.usuario.gerente %}<a href="{{ url_for('gerente.inicio') }}">Gerência</a>{% endif %}
+      {% else %}
+        <a href="{{ url_for('publico.entrar') }}">Entrar</a>
+        <a href="{{ url_for('publico.cadastro') }}">Criar conta</a>
+      {% endif %}
+      {% if g.tipo %}
+        <form method="post" action="{{ url_for('publico.sair') }}">
+          <input type="hidden" name="csrf" value="{{ csrf() }}">
+          <button class="link">Sair</button>
+        </form>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    {% for categoria, mensagem in get_flashed_messages(with_categories=true) %}
+      <p class="recado {{ categoria }}" role="status">{{ mensagem }}</p>
+    {% endfor %}
+    {% block conteudo %}{% endblock %}
+  </main>
+  <footer>
+    <span>{{ config.NOME_BARBEARIA }}</span>
+    {% if not g.tipo %}<a href="{{ url_for('barbeiro.entrar') }}">Sou barbeiro</a>{% endif %}
+  </footer>
+</body>
+</html>

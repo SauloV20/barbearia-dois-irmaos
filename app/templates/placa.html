@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plaquinha · {{ config.NOME_BARBEARIA }}</title>
+  <link rel="icon" href="{{ url_for('static', filename='icone-192.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body class="pagina-placa">
+  {% if local %}
+    <p class="recado erro nao-imprimir">Este QR aponta para <strong>localhost</strong> e só funciona neste computador.
+      Abra esta página pelo link online (o que aparece na janela do ONLINE.bat) antes de imprimir.</p>
+  {% else %}
+    <p class="recado nao-imprimir">Link de teste: ele muda toda vez que o ONLINE.bat é aberto. Imprima de novo se mudar.
+      <button class="botao pequeno" id="imprimir" type="button">Imprimir</button></p>
+  {% endif %}
+  <article class="placa">
+    <span class="poste grande-poste" aria-hidden="true"></span>
+    <p class="sobretitulo">Barbearia</p>
+    <h1>Dois Irmãos</h1>
+    <p class="chamada">Agende seu horário pelo celular</p>
+    <div class="qr">{{ svg }}</div>
+    <ol>
+      <li>Aponte a câmera do celular</li>
+      <li>Escolha o serviço, o dia e o horário</li>
+      <li>Pronto: o horário é seu</li>
+    </ol>
+    <p class="endereco">{{ url }}</p>
+  </article>
+</body>
+</html>

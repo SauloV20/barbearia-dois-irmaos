@@ -1,0 +1,12 @@
+{
+  "name": "Barbearia Dois Irmãos",
+  "short_name": "Dois Irmãos",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3eee4",
+  "theme_color": "#14181f",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

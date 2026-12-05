@@ -1,0 +1,6 @@
+.env
+dados/
+.venv/
+__pycache__/
+.pytest_cache/
+ferramentas/

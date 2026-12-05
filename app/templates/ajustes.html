@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titulo %}Ajustes{% endblock %}
+{% block conteudo %}
+<h1>Ajustes</h1>
+<form method="post" action="{{ url_for('barbeiro.expediente') }}" class="cartao">
+  <h2>Meu expediente</h2>
+  <input type="hidden" name="csrf" value="{{ csrf() }}">
+  <div class="opcoes">
+    {% for n, nome in dias %}
+      <label class="opcao"><input type="checkbox" name="dias" value="{{ n }}" {{ 'checked' if n|string in dias_marcados }}><span>{{ nome }}</span></label>
+    {% endfor %}
+  </div>
+  <div class="grade">
+    {% for campo, rotulo in [('abre','Começo'),('fecha','Fim'),('pausa_inicio','Início da pausa'),('pausa_fim','Fim da pausa')] %}
+      <label>{{ rotulo }}<select name="{{ campo }}">{% for h in horas %}<option {{ 'selected' if h == eu[campo] }}>{{ h }}</option>{% endfor %}</select></label>
+    {% endfor %}
+    <label>Lembrar antes de cada cliente<select name="lembrete_min">{% for m in [5,10,15,30,60] %}<option value="{{ m }}" {{ 'selected' if m == eu.lembrete_min }}>{{ m }} min</option>{% endfor %}</select></label>
+  </div>
+  <button class="botao">Salvar expediente</button>
+</form>
+
+<section class="cartao">
+  <h2>Bloquear horário (folga, compromisso, cliente sem cadastro)</h2>
+  <form method="post" action="{{ url_for('barbeiro.bloquear') }}" class="grade">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <label>Dia <input type="date" name="data" required min="{{ hoje }}" value="{{ hoje }}"></label>
+    <label>Das<select name="de">{% for h in horas %}<option {{ 'selected' if h == eu.abre }}>{{ h }}</option>{% endfor %}</select></label>
+    <label>Até<select name="ate">{% for h in horas %}<option {{ 'selected' if h == eu.fecha }}>{{ h }}</option>{% endfor %}</select></label>
+    <label>Motivo <input name="motivo" maxlength="80"></label>
+    <button class="botao">Bloquear</button>
+  </form>
+  <ul class="tabela">
+    {% for b in bloqueios %}
+      <li><span>{{ b.inicio|data_curta }} · {{ b.inicio|hora }}–{{ b.fim|hora }} {{ b.motivo }}</span>
+        <form method="post" action="{{ url_for('barbeiro.remover_bloqueio', bloqueio_id=b.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf() }}"><button class="link">remover</button>
+        </form></li>
+    {% endfor %}
+  </ul>
+</section>
+
+<form method="post" action="{{ url_for('barbeiro.senha') }}" class="cartao">
+  <h2>Trocar minha senha</h2>
+  <input type="hidden" name="csrf" value="{{ csrf() }}">
+  <div class="grade">
+    <label>Senha atual <input type="password" name="atual" required autocomplete="current-password"></label>
+    <label>Nova senha (mín. 8) <input type="password" name="nova" required minlength="8" autocomplete="new-password"></label>
+  </div>
+  <button class="botao">Trocar senha</button>
+</form>
+{% endblock %}

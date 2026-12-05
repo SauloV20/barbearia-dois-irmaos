@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Agendar{% endblock %}
+{% block conteudo %}
+<h1>Marcar horário</h1>
+<form method="post" id="form-agendar" class="passos" data-horarios="{{ url_for('cliente.api_horarios') }}">
+  <input type="hidden" name="csrf" value="{{ csrf() }}">
+  <fieldset>
+    <legend>1. Barbeiro</legend>
+    <div class="opcoes">
+      {% for b in barbeiros %}
+        <label class="opcao"><input type="radio" name="barbeiro" value="{{ b.id }}" required><span>{{ b.nome }}</span></label>
+      {% else %}<p>Nenhum barbeiro disponível no momento.</p>{% endfor %}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>2. Serviço</legend>
+    <div class="opcoes">
+      {% for s in servicos %}
+        <label class="opcao"><input type="radio" name="servico" value="{{ s.id }}" required><span>{{ s.nome }}<small>{{ s.duracao_min }} min · {{ s.preco_centavos|dinheiro }}</small></span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>3. Dia</legend>
+    <div class="opcoes dias">
+      {% for d in dias %}
+        <label class="opcao"><input type="radio" name="data" value="{{ d.iso }}" required><span>{{ d.semana }}<small>{{ d.dia }}</small></span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>4. Horário livre</legend>
+    <p id="aviso-horarios" aria-live="polite">Escolha barbeiro, serviço e dia.</p>
+    <div class="opcoes horas" id="horarios"></div>
+  </fieldset>
+  <label>Observação (opcional) <input name="observacao" maxlength="200" placeholder="Ex.: degradê baixo"></label>
+  <button class="botao" id="confirmar" disabled>Confirmar horário</button>
+</form>
+<noscript><p class="recado erro">Ative o JavaScript para ver os horários livres.</p></noscript>
+{% endblock %}

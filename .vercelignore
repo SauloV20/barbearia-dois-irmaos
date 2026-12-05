@@ -1,0 +1,9 @@
+.venv
+dados
+ferramentas
+tests
+__pycache__
+.env
+*.bat
+online.py
+testar.py

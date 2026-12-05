@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Meus horários{% endblock %}
+{% block conteudo %}
+<h1>Meus horários</h1>
+{% for a in proximos %}
+  <article class="cartao linha-ag">
+    <div>
+      <p class="grande">{{ a.inicio|data_curta }} às {{ a.inicio|hora }}</p>
+      <p>{{ a.servico_nome }} com {{ a.barbeiro_nome }} · {{ a.preco_centavos|dinheiro }}</p>
+    </div>
+    <div class="acoes">
+      <a class="botao whatsapp pequeno" href="{{ links[a.id] }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      {% if a.inicio >= limite %}
+        <form method="post" action="{{ url_for('cliente.cancelar', agendamento_id=a.id) }}" data-confirmar="Cancelar este horário?">
+          <input type="hidden" name="csrf" value="{{ csrf() }}">
+          <button class="botao contorno pequeno">Cancelar</button>
+        </form>
+      {% endif %}
+    </div>
+  </article>
+{% else %}
+  <p>Você não tem horário marcado. <a href="{{ url_for('cliente.agendar') }}">Marcar agora</a></p>
+{% endfor %}
+{% if anteriores %}
+  <h2>Histórico</h2>
+  <ul class="tabela">
+    {% for a in anteriores %}
+      <li><span>{{ a.inicio|data_curta }} {{ a.inicio|hora }} · {{ a.servico_nome }} · {{ a.barbeiro_nome }}</span><span class="selo {{ a.status }}">{{ {'faltou':'faltou','concluido':'concluído','cancelado':'cancelado','confirmado':'a confirmar'}[a.status] }}</span></li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% endblock %}

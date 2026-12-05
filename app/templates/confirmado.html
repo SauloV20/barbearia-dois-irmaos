@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Horário cancelado' if cancelado else 'Horário reservado' }}{% endblock %}
+{% block conteudo %}
+<section class="cartao estreito">
+  <h1>{{ 'Horário cancelado' if cancelado else 'Horário reservado' }}</h1>
+  <p class="grande">{{ ag.inicio|data_curta }} às {{ ag.inicio|hora }}</p>
+  <p>{{ ag.servico_nome }} com <strong>{{ ag.barbeiro_nome }}</strong> · {{ ag.preco_centavos|dinheiro }}</p>
+  {% if automatico %}
+    <p>{{ ag.barbeiro_nome }} é avisado automaticamente. Se quiser conversar, use o botão.</p>
+  {% else %}
+    <p><strong>Falta um passo:</strong> toque no botão e aperte <em>enviar</em> no WhatsApp para avisar {{ ag.barbeiro_nome }}.</p>
+  {% endif %}
+  <a class="botao whatsapp" href="{{ link_whatsapp }}" target="_blank" rel="noopener noreferrer">
+    {{ 'Avisar cancelamento no WhatsApp' if cancelado else 'Enviar pedido no WhatsApp' }}
+  </a>
+  <p><a href="{{ url_for('cliente.meus_horarios') }}">Ver meus horários</a></p>
+</section>
+{% endblock %}

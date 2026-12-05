@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titulo %}Gerência{% endblock %}
+{% block conteudo %}
+<h1>Gerência</h1>
+<p>Aqui você cuida da equipe, dos serviços e dos cadastros. A agenda e os números de cada barbeiro ficam só no painel dele.</p>
+
+<section class="cartao">
+  <h2>Barbeiros</h2>
+  {% for b in barbeiros %}
+    <details>
+      <summary>{{ b.nome }} · {{ b.telefone|telefone }} {% if b.gerente %}<span class="selo">gerente</span>{% endif %} {% if not b.ativo %}<span class="selo cancelado">sem novos agendamentos</span>{% endif %}</summary>
+      <div class="grade">
+        <form method="post" action="{{ url_for('gerente.editar_barbeiro', barbeiro_id=b.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="acao" value="telefone">
+          <label>WhatsApp <input name="telefone" type="tel" required value="{{ b.telefone|telefone }}"></label>
+          <button class="botao contorno pequeno">Salvar número</button>
+        </form>
+        <form method="post" action="{{ url_for('gerente.editar_barbeiro', barbeiro_id=b.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="acao" value="senha">
+          <label>Nova senha <input name="senha" type="password" required minlength="8" autocomplete="new-password"></label>
+          <button class="botao contorno pequeno">Redefinir senha</button>
+        </form>
+        <form method="post" action="{{ url_for('gerente.editar_barbeiro', barbeiro_id=b.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="acao" value="agenda">
+          <button class="botao contorno pequeno">{{ 'Parar novos agendamentos' if b.ativo else 'Voltar a receber agendamentos' }}</button>
+        </form>
+      </div>
+    </details>
+  {% endfor %}
+  <h3>Cadastrar barbeiro</h3>
+  <form method="post" action="{{ url_for('gerente.novo_barbeiro') }}" class="grade">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <label>Nome <input name="nome" required maxlength="60"></label>
+    <label>WhatsApp com DDD <input name="telefone" type="tel" required></label>
+    <label>Senha inicial (mín. 8) <input name="senha" type="password" required minlength="8" autocomplete="new-password"></label>
+    <button class="botao">Cadastrar</button>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>Serviços e preços</h2>
+  {% for s in servicos %}
+    <form method="post" action="{{ url_for('gerente.salvar_servico', servico_id=s.id) }}" class="grade">
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <label>Serviço <input name="nome" required maxlength="40" value="{{ s.nome }}"></label>
+      <label>Duração<select name="duracao">{% for m in [30,60,90,120] %}<option value="{{ m }}" {{ 'selected' if m == s.duracao_min }}>{{ m }} min</option>{% endfor %}</select></label>
+      <label>Preço (R$) <input name="preco" required inputmode="decimal" value="{{ '%.2f'|format(s.preco_centavos / 100)|replace('.', ',') }}"></label>
+      <label class="marcar"><input type="checkbox" name="ativo" value="1" {{ 'checked' if s.ativo }}> ativo</label>
+      <button class="botao contorno pequeno">Salvar</button>
+    </form>
+  {% endfor %}
+  <h3>Novo serviço</h3>
+  <form method="post" action="{{ url_for('gerente.salvar_servico') }}" class="grade">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <label>Serviço <input name="nome" required maxlength="40"></label>
+    <label>Duração<select name="duracao">{% for m in [30,60,90,120] %}<option value="{{ m }}">{{ m }} min</option>{% endfor %}</select></label>
+    <label>Preço (R$) <input name="preco" required inputmode="decimal"></label>
+    <button class="botao">Adicionar</button>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>Clientes cadastrados ({{ total_clientes }})</h2>
+  <form method="get" class="grade"><label>Buscar por nome ou número <input name="q" value="{{ busca }}"></label><button class="botao contorno pequeno">Buscar</button></form>
+  {% for c in clientes %}
+    <details>
+      <summary>{{ c.nome }} · {{ c.telefone|telefone }}</summary>
+      <form method="post" action="{{ url_for('gerente.senha_cliente', cliente_id=c.id) }}" class="grade">
+        <input type="hidden" name="csrf" value="{{ csrf() }}">
+        <label>Nova senha (mín. 6) <input name="senha" type="password" required minlength="6" autocomplete="new-password"></label>
+        <button class="botao contorno pequeno">Redefinir senha</button>
+      </form>
+    </details>
+  {% endfor %}
+</section>
+{% endblock %}

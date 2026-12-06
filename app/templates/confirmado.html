@@ -13,6 +13,7 @@
   <a class="botao whatsapp" href="{{ link_whatsapp }}" target="_blank" rel="noopener noreferrer">
     {{ 'Avisar cancelamento no WhatsApp' if cancelado else 'Enviar pedido no WhatsApp' }}
   </a>
+  {% if not cancelado %}{% include "_ativar_push.html" %}{% endif %}
   <p><a href="{{ url_for('cliente.meus_horarios') }}">Ver meus horários</a></p>
 </section>
 {% endblock %}

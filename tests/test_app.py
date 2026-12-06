@@ -46,7 +46,7 @@ def post(c, url, dados=None, **kw):
 
 def cliente(app, nome, telefone):
     c = app.test_client()
-    r = post(c, "/cadastro", {"nome": nome, "telefone": telefone, "senha": "abc12345"})
+    r = post(c, "/cadastro", {"nome": nome, "telefone": telefone, "senha": "abc12345", "aceite": "1"})
     assert r.status_code == 302, r.data
     return c
 
@@ -65,6 +65,16 @@ def marcar(c, app, barbeiro_id=1, servico=1, hhmm="10:00"):
 def livres(c, app, barbeiro_id=1, servico=1):
     data = amanha(app).split()[0]
     return c.get(f"/api/horarios?barbeiro={barbeiro_id}&servico={servico}&data={data}").get_json()["horarios"]
+
+
+def test_cadastro_exige_aceite_da_privacidade(app, con):
+    c = app.test_client()
+    r = post(c, "/cadastro", {"nome": "Ana", "telefone": "11933333333", "senha": "abc12345"})
+    assert r.status_code == 200 and "Política de Privacidade" in r.get_data(as_text=True)
+    assert con.execute("SELECT COUNT(*) FROM clientes").fetchone()[0] == 0
+    cliente(app, "Ana", "11933333333")
+    assert con.execute("SELECT aceite_privacidade_em FROM clientes").fetchone()[0]
+    assert app.test_client().get("/privacidade").status_code == 200
 
 
 def test_um_cliente_nao_pega_o_horario_do_outro(app, con):

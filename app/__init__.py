@@ -79,7 +79,7 @@ def criar_app(extra: dict | None = None) -> Flask:
     for codigo in (400, 401, 403, 404):
         app.register_error_handler(codigo, pagina_erro)
 
-    from .rotas import barbeiro, cliente, gerente, publico
-    for modulo in (publico, cliente, barbeiro, gerente):
+    from .rotas import barbeiro, cliente, conta, gerente, publico
+    for modulo in (publico, cliente, barbeiro, gerente, conta):
         app.register_blueprint(modulo.bp)
     return app

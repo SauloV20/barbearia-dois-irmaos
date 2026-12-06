@@ -7,6 +7,8 @@
   <label>Seu nome <input name="nome" required maxlength="60" autocomplete="name" value="{{ request.form.nome }}"></label>
   <label>WhatsApp com DDD <input name="telefone" type="tel" required autocomplete="tel" placeholder="(11) 91234-5678" value="{{ request.form.telefone }}"></label>
   <label>Crie uma senha <input name="senha" type="password" required minlength="6" maxlength="128" autocomplete="new-password"></label>
+  <label class="aceite"><input type="checkbox" name="aceite" value="1" required>
+    <span>Li e concordo com a <a href="{{ url_for('conta.privacidade') }}" target="_blank">Política de Privacidade</a>.</span></label>
   <button class="botao">Criar conta</button>
   <p>Já tem conta? <a href="{{ url_for('publico.entrar') }}">Entrar</a></p>
 </form>

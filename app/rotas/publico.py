@@ -29,11 +29,13 @@ def cadastro():
                 raise ErroDeRegra("Informe seu nome.")
             telefone = normalizar_telefone(request.form.get("telefone", ""))
             senha = seguranca.criar_hash(request.form.get("senha", ""), 6)
+            if request.form.get("aceite") != "1":
+                raise ErroDeRegra("Para criar a conta, aceite a Política de Privacidade.")
             con = banco()
             criado = con.execute(
-                "INSERT INTO clientes (nome, telefone, senha_hash, criado_em) VALUES (?,?,?,?) "
-                "ON CONFLICT (telefone) DO NOTHING RETURNING id",
-                (nome, telefone, senha, txt(agora(current_app.config["FUSO"]))),
+                "INSERT INTO clientes (nome, telefone, senha_hash, criado_em, aceite_privacidade_em) "
+                "VALUES (?,?,?,?,?) ON CONFLICT (telefone) DO NOTHING RETURNING id",
+                (nome, telefone, senha, *[txt(agora(current_app.config["FUSO"]))] * 2),
             ).fetchone()
             if criado is None:
                 raise ErroDeRegra("Esse telefone já tem cadastro. Use a tela Entrar.")

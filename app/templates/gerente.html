@@ -4,6 +4,26 @@
 <h1>Gerência</h1>
 <p>Aqui você cuida da equipe, dos serviços e dos cadastros. A agenda e os números de cada barbeiro ficam só no painel dele.</p>
 
+{% if pedidos %}
+<section class="cartao destaque">
+  <h2>Pedidos de senha nova ({{ pedidos|length }})</h2>
+  <p>Gere o link e envie pelo WhatsApp. O próprio cliente cria a senha; você não precisa saber qual é.</p>
+  {% for p in pedidos %}
+    <div class="linha-ag">
+      <p><strong>{{ p.nome }}</strong> · {{ p.telefone|telefone }} <small>pedido em {{ p.criado_em|data_curta }} {{ p.criado_em|hora }}</small></p>
+      <div class="acoes">
+        <form method="post" action="{{ url_for('gerente.link_senha', cliente_id=p.cliente_id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf() }}"><button class="botao pequeno">Gerar link</button>
+        </form>
+        <form method="post" action="{{ url_for('gerente.descartar_pedido', pedido_id=p.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf() }}"><button class="botao contorno pequeno">Descartar</button>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
 <section class="cartao">
   <h2>Barbeiros</h2>
   {% for b in barbeiros %}
@@ -65,10 +85,9 @@
   {% for c in clientes %}
     <details>
       <summary>{{ c.nome }} · {{ c.telefone|telefone }}</summary>
-      <form method="post" action="{{ url_for('gerente.senha_cliente', cliente_id=c.id) }}" class="grade">
+      <form method="post" action="{{ url_for('gerente.link_senha', cliente_id=c.id) }}">
         <input type="hidden" name="csrf" value="{{ csrf() }}">
-        <label>Nova senha (mín. 6) <input name="senha" type="password" required minlength="6" autocomplete="new-password"></label>
-        <button class="botao contorno pequeno">Redefinir senha</button>
+        <button class="botao contorno pequeno">Gerar link de senha nova</button>
       </form>
     </details>
   {% endfor %}

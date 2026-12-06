@@ -108,7 +108,7 @@ def token_csrf() -> str:
 
 def conferir_csrf() -> None:
     if request.method == "POST":
-        enviado = request.form.get("csrf", "")
+        enviado = request.form.get("csrf") or request.headers.get("X-CSRF-Token", "")
         esperado = session.get("csrf", "")
         if not esperado or not hmac.compare_digest(enviado.encode(), esperado.encode()):
             abort(400, "Formulário expirado. Volte, atualize a página e tente de novo.")

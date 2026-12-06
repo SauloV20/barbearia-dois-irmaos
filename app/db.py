@@ -104,7 +104,42 @@ CREATE TABLE IF NOT EXISTS login_falhas (
     momento BIGINT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_login_falhas ON login_falhas(chave, momento);
+CREATE TABLE IF NOT EXISTS config (
+    chave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS push_inscricoes (
+    id {PK},
+    tipo TEXT NOT NULL CHECK (tipo IN ('cliente','barbeiro')),
+    usuario_id INTEGER NOT NULL,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    criado_em TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_push_usuario ON push_inscricoes(tipo, usuario_id);
+CREATE TABLE IF NOT EXISTS senha_tokens (
+    id {PK},
+    cliente_id INTEGER NOT NULL REFERENCES clientes(id),
+    token_hash TEXT NOT NULL UNIQUE,
+    expira_em TEXT NOT NULL,
+    usado INTEGER NOT NULL DEFAULT 0,
+    criado_em TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pedidos_senha (
+    id {PK},
+    cliente_id INTEGER NOT NULL REFERENCES clientes(id),
+    criado_em TEXT NOT NULL,
+    atendido INTEGER NOT NULL DEFAULT 0
+);
 """
+
+# Colunas criadas depois da primeira versão (bancos antigos recebem com ALTER TABLE).
+COLUNAS_NOVAS = [
+    ("agendamentos", "lembrete_dia_enviado", "INTEGER NOT NULL DEFAULT 0"),
+    ("agendamentos", "lembrete_hora_enviado", "INTEGER NOT NULL DEFAULT 0"),
+    ("clientes", "aceite_privacidade_em", "TEXT"),
+]
 
 SERVICOS_EXEMPLO = [
     ("Corte", 30, 4000),
@@ -188,8 +223,11 @@ class Conexao:
         try:
             parametros = tuple(parametros)
             if self.postgres:
+                # Com parâmetros, "%" literal precisa virar "%%" (ex.: LIKE 'removido-%').
                 # Sem parâmetros, o psycopg não interpreta "%" (ex.: "duracao_min % 30").
-                return self._con.execute(self._sql(sql), parametros or None)
+                if parametros:
+                    return self._con.execute(self._sql(sql.replace("%", "%%")), parametros)
+                return self._con.execute(self._sql(sql), None)
             return self._con.execute(self._sql(sql), parametros)
         except self._erro_integridade as erro:
             traduzido = self._traduzir(erro)
@@ -233,6 +271,7 @@ def preparar(alvo: str) -> None:
                 # (trava de transação: funciona também atrás do pooler do Neon)
                 con.execute("SELECT pg_advisory_xact_lock(717171)")
                 con.script(ESQUEMA.replace("{PK}", pk))
+            _migrar_colunas(con)
             if con.execute("SELECT COUNT(*) FROM servicos").fetchone()[0] == 0:
                 con.executemany(
                     "INSERT INTO servicos (nome, duracao_min, preco_centavos) VALUES (?,?,?)",
@@ -240,6 +279,19 @@ def preparar(alvo: str) -> None:
                 )
     finally:
         con.close()
+
+
+def _migrar_colunas(con: Conexao) -> None:
+    for tabela, coluna, tipo in COLUNAS_NOVAS:
+        if con.postgres:
+            existe = con.execute(
+                "SELECT 1 FROM information_schema.columns WHERE table_name=? AND column_name=?",
+                (tabela, coluna),
+            ).fetchone()
+        else:
+            existe = any(c["name"] == coluna for c in con.execute(f"PRAGMA table_info({tabela})"))
+        if not existe:
+            con.execute(f"ALTER TABLE {tabela} ADD COLUMN {coluna} {tipo}")
 
 
 @contextmanager

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Link de senha nova{% endblock %}
+{% block conteudo %}
+<section class="cartao estreito">
+  <h1>Link pronto</h1>
+  <p>Envie para <strong>{{ cliente.nome }}</strong> ({{ cliente.telefone|telefone }}). O link vale por {{ horas }} h
+    e funciona uma vez só. Gerar outro invalida este.</p>
+  <a class="botao whatsapp" href="{{ link_whatsapp }}" target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a>
+  <label>Ou copie o link <input readonly value="{{ link }}" data-selecionar></label>
+  <p><a href="{{ url_for('gerente.inicio') }}">Voltar para a Gerência</a></p>
+</section>
+{% endblock %}

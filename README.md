@@ -34,11 +34,29 @@ Como o gerente pode redefinir senhas, ele poderia entrar numa conta depois de tr
 (o dono da conta perceberia, porque a senha antiga para de funcionar). Quem tem acesso ao servidor
 também tem acesso ao banco de dados.
 
-## Alertas
+## Alertas e lembretes
 
-- **Painel aberto:** aviso na tela, som e notificação para horário novo, cancelamento e cliente chegando.
-  O painel consulta a cada 15 segundos. Com o navegador fechado ou a tela bloqueada, não conte com isso.
-- **Com o painel fechado:** use o WhatsApp automático (abaixo).
+- **Notificações push (grátis):** o barbeiro toca em *Ativar alertas* no painel e o cliente em
+  *Ativar lembretes*. Os avisos chegam mesmo com a tela bloqueada. No iPhone, só funciona depois de
+  *Adicionar à Tela de Início* e abrir o app pelo ícone (iOS 16.4+). As chaves são criadas sozinhas.
+- **Barbeiro recebe:** horário novo, cancelamento e "cliente chegando" (antecedência em Ajustes).
+- **Cliente recebe:** lembrete na véspera, lembrete perto do horário e aviso se o barbeiro cancelar.
+- **Na Vercel**, os lembretes rodam a cada 15 min pela função privada `api/tarefas.py`
+  (Vercel Schedules, aba *Schedules* do projeto). No plano grátis pode haver até 15 min de atraso,
+  por isso o aviso ao barbeiro sai até 15 min antes do configurado.
+- **Painel aberto:** também mostra aviso na tela e toca som, como antes.
+
+## Senha esquecida
+
+O cliente toca em *Esqueci minha senha* e informa o WhatsApp. O pedido aparece em **Gerência**;
+o gerente toca em *Gerar link* e envia pelo WhatsApp. O link vale 24 h, funciona uma vez e o
+próprio cliente define a senha (o gerente não fica sabendo qual é).
+
+## Privacidade (LGPD)
+
+Página `/privacidade`, aceite obrigatório no cadastro e *Excluir minha conta* em Meus horários
+(cancela os horários futuros e apaga nome, telefone, senha e observações). Revise o texto da
+política com quem cuida da parte jurídica da barbearia.
 
 ## WhatsApp
 
@@ -115,6 +133,5 @@ persistente), `SECRET_KEY`, `HTTPS=1`, `ATRAS_DE_PROXY=1` e rode `python iniciar
 ## Limites desta versão
 
 - O telefone do cliente não é confirmado por código.
-- Senha esquecida: o gerente redefine (a do próprio gerente: não há tela; cadastre outro gerente por
-  `python gerenciar.py criar-gerente` com outro número).
+- Senha esquecida do gerente: não há tela; outro gerente redefine, ou use `python gerenciar.py criar-gerente`.
 - Não há pagamento online.

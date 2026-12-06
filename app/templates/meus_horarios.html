@@ -1,7 +1,18 @@
 {% extends "base.html" %}
-{% block titulo %}Meus horários{% endblock %}
+{% block titulo %}Meus horários<details class="cartao zona-perigo">
+  <summary>Minha conta e meus dados</summary>
+  <p>Você pode excluir sua conta a qualquer momento. Seus horários futuros são cancelados e seu nome
+    e telefone são apagados. Veja a <a href="{{ url_for('conta.privacidade') }}">Política de Privacidade</a>.</p>
+  <form method="post" action="{{ url_for('conta.excluir_conta') }}" data-confirmar="Excluir sua conta? Isso não pode ser desfeito.">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <label>Confirme com sua senha <input type="password" name="senha" required autocomplete="current-password"></label>
+    <button class="botao contorno pequeno">Excluir minha conta</button>
+  </form>
+</details>
+{% endblock %}
 {% block conteudo %}
 <h1>Meus horários</h1>
+{% if proximos %}<div class="cartao">{% include "_ativar_push.html" %}</div>{% endif %}
 {% for a in proximos %}
   <article class="cartao linha-ag">
     <div>
@@ -29,4 +40,14 @@
     {% endfor %}
   </ul>
 {% endif %}
+<details class="cartao zona-perigo">
+  <summary>Minha conta e meus dados</summary>
+  <p>Você pode excluir sua conta a qualquer momento. Seus horários futuros são cancelados e seu nome
+    e telefone são apagados. Veja a <a href="{{ url_for('conta.privacidade') }}">Política de Privacidade</a>.</p>
+  <form method="post" action="{{ url_for('conta.excluir_conta') }}" data-confirmar="Excluir sua conta? Isso não pode ser desfeito.">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <label>Confirme com sua senha <input type="password" name="senha" required autocomplete="current-password"></label>
+    <button class="botao contorno pequeno">Excluir minha conta</button>
+  </form>
+</details>
 {% endblock %}

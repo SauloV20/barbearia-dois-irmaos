@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titulo %}Política de Privacidade{% endblock %}
+{% block conteudo %}
+<article class="cartao texto-longo">
+  <h1>Política de Privacidade</h1>
+  <p><small>Última atualização: dezembro de 2026</small></p>
+
+  <p>Esta política explica como a <strong>{{ config.NOME_BARBEARIA }}</strong> trata seus dados pessoais
+    neste aplicativo de agendamento, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+
+  <h2>Quais dados guardamos</h2>
+  <ul>
+    <li><strong>Nome e WhatsApp</strong>: para identificar você e o barbeiro poder falar com você.</li>
+    <li><strong>Senha</strong>: guardada de forma embaralhada (ninguém consegue lê-la, nem a barbearia).</li>
+    <li><strong>Seus agendamentos</strong>: serviço, data, horário, barbeiro, valor e a observação que você escrever.</li>
+    <li><strong>Lembretes no celular</strong>: se você ativar, um código do seu navegador para enviar as notificações.</li>
+    <li><strong>Dados técnicos</strong>: endereço IP em tentativas de login, só para bloquear ataques, apagado em até 15 minutos.</li>
+  </ul>
+
+  <h2>Para que usamos</h2>
+  <ul>
+    <li>Marcar, lembrar, remarcar e cancelar seus horários (execução do serviço que você pediu).</li>
+    <li>Contato da barbearia com você pelo WhatsApp sobre o seu horário.</li>
+    <li>Controle interno da barbearia (agenda e faturamento).</li>
+  </ul>
+  <p>Não vendemos seus dados e não usamos para propaganda de terceiros.</p>
+
+  <h2>Com quem compartilhamos</h2>
+  <ul>
+    <li><strong>Barbeiros</strong> da {{ config.NOME_BARBEARIA }}: cada um vê só os clientes que marcaram com ele.</li>
+    <li><strong>Hospedagem</strong> (Vercel) e <strong>banco de dados</strong> (Neon), que guardam o sistema, podendo ficar fora do Brasil.</li>
+    <li><strong>WhatsApp</strong>, quando você ou o barbeiro enviam mensagens.</li>
+    <li><strong>Serviço de notificações do seu navegador</strong> (Google, Apple ou Mozilla), se você ativar os lembretes.</li>
+  </ul>
+
+  <h2>Por quanto tempo</h2>
+  <p>Enquanto sua conta existir. Se você excluir a conta, nome, telefone, senha e observações são apagados na hora.
+    Os atendimentos já realizados continuam no histórico da barbearia, sem nada que identifique você.</p>
+
+  <h2>Seus direitos</h2>
+  <p>Você pode pedir acesso, correção ou exclusão dos seus dados. A exclusão você mesmo faz em
+    <em>Meus horários &gt; Minha conta e meus dados</em>. Para o resto, fale com a barbearia.</p>
+
+  <h2>Contato</h2>
+  <p>Dúvidas sobre seus dados: fale com a {{ config.NOME_BARBEARIA }} pelo WhatsApp ou pessoalmente.</p>
+</article>
+{% endblock %}

@@ -8,6 +8,6 @@
   <label>Senha <input name="senha" type="password" required autocomplete="current-password"></label>
   <button class="botao">Entrar</button>
   {% if barbeiro %}<p>O acesso de barbeiro é criado pelo gerente.</p>
-  {% else %}<p>Primeira vez? <a href="{{ url_for('publico.cadastro') }}">Criar conta</a>. Esqueceu a senha? Peça uma nova na barbearia.</p>{% endif %}
+  {% else %}<p>Primeira vez? <a href="{{ url_for('publico.cadastro') }}">Criar conta</a>. <a href="{{ url_for('conta.esqueci_senha') }}">Esqueci minha senha</a></p>{% endif %}
 </form>
 {% endblock %}

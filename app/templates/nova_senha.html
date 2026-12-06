@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Criar senha nova{% endblock %}
+{% block conteudo %}
+<section class="cartao estreito">
+  <h1>Senha nova</h1>
+  {% if invalido %}
+    <p>Este link expirou ou já foi usado. Peça um novo em
+      <a href="{{ url_for('conta.esqueci_senha') }}">Esqueci minha senha</a>.</p>
+  {% else %}
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <label>Crie sua senha nova <input name="senha" type="password" required minlength="6" maxlength="128" autocomplete="new-password"></label>
+      <button class="botao">Salvar senha</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

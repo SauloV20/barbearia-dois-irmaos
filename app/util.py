@@ -58,6 +58,8 @@ def normalizar_telefone(texto: str) -> str:
 
 
 def telefone_bonito(d: str) -> str:
+    if not d.isdigit() or len(d) < 12:
+        return "—"
     n = d[4:]
     return f"({d[2:4]}) {n[:-4]}-{n[-4:]}"
 

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Agende seu horário{% endblock %} · {{ config.NOME_BARBEARIA }}</title>
   <meta name="theme-color" content="#14181f">
+  <meta name="csrf" content="{{ csrf() }}">
   <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
   <link rel="icon" href="{{ url_for('static', filename='icone-192.png') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icone-192.png') }}">
@@ -53,7 +54,10 @@
   </main>
   <footer>
     <span>{{ config.NOME_BARBEARIA }}</span>
-    {% if not g.tipo %}<a href="{{ url_for('barbeiro.entrar') }}">Sou barbeiro</a>{% endif %}
+    <span class="links-rodape">
+      <a href="{{ url_for('conta.privacidade') }}">Privacidade</a>
+      {% if not g.tipo %}<a href="{{ url_for('barbeiro.entrar') }}">Sou barbeiro</a>{% endif %}
+    </span>
   </footer>
 </body>
 </html>

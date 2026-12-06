@@ -1,7 +1,7 @@
 """Regras da agenda. Toda escrita de horário passa por aqui."""
 from datetime import date, datetime, time, timedelta
 
-from . import whatsapp
+from . import push, whatsapp
 from .db import HorarioOcupado, transacao
 from .util import ErroDeRegra, agora, blocos, data_curta, dt, hora, txt
 
@@ -101,15 +101,17 @@ def reservar(con, cfg, cliente_id: int, barbeiro_id: int, servico_id: int,
                 [(barbeiro_id, b, cliente_id, novo) for b in blocos(inicio, fim)],
             )
             ag = buscar(con, novo, cliente_id=cliente_id)
-            _avisar(con, cfg, barbeiro_id, "novo",
-                    f"Novo horário: {ag['cliente_nome']}, {ag['servico_nome']}, "
-                    f"{data_curta(ag['inicio'])} às {hora(ag['inicio'])}")
+            texto = (f"{ag['cliente_nome']}, {ag['servico_nome']}, "
+                     f"{data_curta(ag['inicio'])} às {hora(ag['inicio'])}")
+            _avisar(con, cfg, barbeiro_id, "novo", f"Novo horário: {texto}")
             whatsapp.enfileirar(con, cfg, f"novo-{novo}", cfg["WHATSAPP_MODELO_NOVO"], ag)
-            return novo
     except HorarioOcupado as erro:
         if erro.quem == "cliente":
             raise ErroDeRegra("Você já tem outro horário marcado nesse mesmo período.") from None
         raise ErroDeRegra("Alguém acabou de reservar esse horário. Escolha outro.") from None
+    push.notificar(con, "barbeiro", barbeiro_id, "Novo horário", texto,
+                   f"/barbeiro/painel?data={inicio.date().isoformat()}")
+    return novo
 
 
 def cancelar_pelo_cliente(con, cfg, cliente_id: int, agendamento_id: int) -> None:
@@ -121,9 +123,11 @@ def cancelar_pelo_cliente(con, cfg, cliente_id: int, agendamento_id: int) -> Non
         if agora(cfg["FUSO"]) > limite:
             raise ErroDeRegra("O prazo para cancelar pelo app passou. Fale com o barbeiro no WhatsApp.")
         _cancelar(con, ag["id"], "cliente")
-        _avisar(con, cfg, ag["barbeiro_id"], "cancelado",
-                f"Cancelado: {ag['cliente_nome']}, {data_curta(ag['inicio'])} às {hora(ag['inicio'])}")
+        texto = f"{ag['cliente_nome']}, {data_curta(ag['inicio'])} às {hora(ag['inicio'])}"
+        _avisar(con, cfg, ag["barbeiro_id"], "cancelado", f"Cancelado: {texto}")
         whatsapp.enfileirar(con, cfg, f"cancel-{ag['id']}", cfg["WHATSAPP_MODELO_CANCELAMENTO"], ag)
+    push.notificar(con, "barbeiro", ag["barbeiro_id"], "Horário cancelado", texto,
+                   f"/barbeiro/painel?data={ag['inicio'][:10]}")
 
 
 def _cancelar(con, agendamento_id: int, quem: str) -> None:
@@ -150,7 +154,11 @@ def mudar_status(con, cfg, barbeiro_id: int, agendamento_id: int, novo: str) -> 
             con.execute("UPDATE agendamentos SET status=? WHERE id=?", (novo, ag["id"]))
         else:
             raise ErroDeRegra("Ação inválida.")
-        return True
+    if novo == "cancelado":
+        push.notificar(con, "cliente", ag["cliente_id"], "Seu horário foi cancelado",
+                       f"{ag['barbeiro_nome']} precisou cancelar {data_curta(ag['inicio'])} às "
+                       f"{hora(ag['inicio'])}. Toque para remarcar.", "/agendar")
+    return True
 
 
 def bloquear(con, cfg, barbeiro_id: int, dia: date, de: str, ate: str, motivo: str) -> None:
@@ -173,11 +181,13 @@ def bloquear(con, cfg, barbeiro_id: int, dia: date, de: str, ate: str, motivo: s
         raise ErroDeRegra("Já existe cliente ou bloqueio nesse período.") from None
 
 
-def gerar_lembretes(con, cfg, barbeiro_id=None) -> int:
-    """Cria o aviso (e o WhatsApp, se ativo) para clientes que estão para chegar.
+def gerar_lembretes(con, cfg, barbeiro_id=None, folga: int = 0) -> int:
+    """Aviso ao barbeiro (painel, push e WhatsApp) quando um cliente está para chegar.
 
-    Pode ser chamada por vários processos ao mesmo tempo: cada lembrete é
-    "reivindicado" com um UPDATE condicional e só quem conseguir cria o aviso.
+    `folga` antecipa o aviso quando a tarefa roda de tempos em tempos (Vercel:
+    a cada 15 min), para ele não chegar depois do cliente.
+    Pode rodar em vários processos ao mesmo tempo: cada lembrete é
+    "reivindicado" com um UPDATE condicional e só quem conseguir avisa.
     """
     momento = agora(cfg["FUSO"])
     filtro, args = ("AND a.barbeiro_id=?", (barbeiro_id,)) if barbeiro_id else ("", ())
@@ -192,16 +202,58 @@ def gerar_lembretes(con, cfg, barbeiro_id=None) -> int:
             "SELECT lembrete_min FROM barbeiros WHERE id=?", (ag["barbeiro_id"],)
         ).fetchone()[0]
         falta = int((dt(ag["inicio"]) - momento).total_seconds() // 60)
-        if falta > antecedencia:
+        if falta > antecedencia + folga:
             continue
+        texto = f"{ag['cliente_nome']}, {ag['servico_nome']} às {hora(ag['inicio'])}"
         with transacao(con):
             pegou = con.execute(
                 "UPDATE agendamentos SET lembrete_enviado=1 WHERE id=? AND lembrete_enviado=0", (ag["id"],)
             ).rowcount
             if not pegou:
                 continue
-            _avisar(con, cfg, ag["barbeiro_id"], "lembrete",
-                    f"Em {falta} min: {ag['cliente_nome']}, {ag['servico_nome']} às {hora(ag['inicio'])}")
+            _avisar(con, cfg, ag["barbeiro_id"], "lembrete", f"Em {falta} min: {texto}")
             whatsapp.enfileirar(con, cfg, f"lembrete-{ag['id']}", cfg["WHATSAPP_MODELO_LEMBRETE"], ag)
-            total += 1
+        push.notificar(con, "barbeiro", ag["barbeiro_id"], f"Cliente em {falta} min", texto,
+                       "/barbeiro/painel")
+        total += 1
+    return total
+
+
+def gerar_lembretes_clientes(con, cfg) -> int:
+    """Lembretes por push para o cliente: na véspera e perto do horário.
+
+    - véspera: até 24 h antes, se o horário foi marcado com mais de 12 h de antecedência;
+    - perto: até 90 min antes (a tarefa da Vercel roda a cada 15 min, com até 15 min de atraso).
+    Só chega para quem ativou os lembretes no celular.
+    """
+    momento = agora(cfg["FUSO"])
+    candidatos = con.execute(
+        f"{SELECAO} WHERE a.status='confirmado' AND a.inicio>? AND a.inicio<=? "
+        "AND (a.lembrete_dia_enviado=0 OR a.lembrete_hora_enviado=0)",
+        (txt(momento), txt(momento + timedelta(hours=24))),
+    ).fetchall()
+    total = 0
+    for ag in candidatos:
+        inicio = dt(ag["inicio"])
+        falta = inicio - momento
+        quando = "hoje" if inicio.date() == momento.date() else "amanhã"
+        if falta <= timedelta(minutes=90) and not ag["lembrete_hora_enviado"]:
+            coluna, titulo = "lembrete_hora_enviado", f"Seu horário é {quando} às {hora(ag['inicio'])}"
+            # quem recebe o "perto" não precisa mais do da véspera
+            extra = ", lembrete_dia_enviado=1"
+        elif falta > timedelta(minutes=90) and not ag["lembrete_dia_enviado"]:
+            coluna, titulo, extra = "lembrete_dia_enviado", f"Lembrete: {quando} às {hora(ag['inicio'])}", ""
+            if inicio - dt(ag["criado_em"]) < timedelta(hours=12):
+                con.execute("UPDATE agendamentos SET lembrete_dia_enviado=1 WHERE id=?", (ag["id"],))
+                continue
+        else:
+            continue
+        if not con.execute(
+            f"UPDATE agendamentos SET {coluna}=1{extra} WHERE id=? AND {coluna}=0", (ag["id"],)
+        ).rowcount:
+            continue
+        push.notificar(con, "cliente", ag["cliente_id"], titulo,
+                       f"{ag['servico_nome']} com {ag['barbeiro_nome']}. Se não puder ir, cancele pelo app.",
+                       "/meus-horarios")
+        total += 1
     return total

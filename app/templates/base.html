@@ -9,34 +9,42 @@
   <link rel="icon" href="{{ url_for('static', filename='icone-192.png') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icone-192.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+  <noscript><link rel="stylesheet" href="{{ url_for('static', filename='sem-js.css') }}"></noscript>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body>
-  <header class="topo">
+  <header class="topo" id="topo">
     <a class="marca" href="{{ url_for('publico.inicio') }}">
       <span class="poste" aria-hidden="true"></span>
       <span>{{ config.NOME_BARBEARIA }}</span>
     </a>
-    <nav>
-      {% if g.tipo == 'cliente' %}
-        <a href="{{ url_for('cliente.agendar') }}">Agendar</a>
-        <a href="{{ url_for('cliente.meus_horarios') }}">Meus horários</a>
-      {% elif g.tipo == 'barbeiro' %}
-        <a href="{{ url_for('barbeiro.painel') }}">Meu painel</a>
-        <a href="{{ url_for('barbeiro.ajustes') }}">Ajustes</a>
-        {% if g.usuario.gerente %}<a href="{{ url_for('gerente.inicio') }}">Gerência</a>{% endif %}
-      {% else %}
-        <a href="{{ url_for('publico.entrar') }}">Entrar</a>
-        <a href="{{ url_for('publico.cadastro') }}">Criar conta</a>
-      {% endif %}
+    <button class="hamburguer" type="button" id="abrir-menu" aria-controls="menu-principal" aria-expanded="false" aria-label="Abrir menu">
+      <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+    </button>
+    {% set links = [] %}
+    {% if g.tipo == 'cliente' %}
+      {% set links = [('cliente.agendar', 'Agendar'), ('cliente.meus_horarios', 'Meus horários')] %}
+    {% elif g.tipo == 'barbeiro' %}
+      {% set links = [('barbeiro.painel', 'Meu painel'), ('barbeiro.ajustes', 'Ajustes')]
+                     + ([('gerente.inicio', 'Gerência')] if g.usuario.gerente else []) %}
+    {% else %}
+      {% set links = [('publico.entrar', 'Entrar'), ('publico.cadastro', 'Criar conta')] %}
+    {% endif %}
+    <nav class="menu" id="menu-principal" aria-label="Menu principal">
+      {% for rota, rotulo in links %}
+        <a href="{{ url_for(rota) }}"{% if request.endpoint == rota %} aria-current="page"{% endif %}>{{ rotulo }}</a>
+      {% endfor %}
       {% if g.tipo %}
         <form method="post" action="{{ url_for('publico.sair') }}">
           <input type="hidden" name="csrf" value="{{ csrf() }}">
-          <button class="link">Sair</button>
+          <button class="sair">Sair</button>
         </form>
+      {% else %}
+        <a class="secundario" href="{{ url_for('barbeiro.entrar') }}"{% if request.endpoint == 'barbeiro.entrar' %} aria-current="page"{% endif %}>Sou barbeiro</a>
       {% endif %}
     </nav>
   </header>
+  <div class="veu" id="veu" hidden></div>
   <main>
     {% for categoria, mensagem in get_flashed_messages(with_categories=true) %}
       <p class="recado {{ categoria }}" role="status">{{ mensagem }}</p>

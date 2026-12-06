@@ -1,0 +1,6 @@
+/* Sem JavaScript o botão não abre o menu: mostra os links direto. */
+.hamburguer { display: none !important; }
+@media (max-width: 760px) {
+  .menu { position: static !important; clip-path: none !important; visibility: visible !important;
+          flex-basis: 100%; box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+}

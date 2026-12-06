@@ -144,3 +144,28 @@ if (painel) {
 }
 
 document.getElementById("imprimir")?.addEventListener("click", () => window.print());
+
+// ---------- Menu hambúrguer ----------
+(() => {
+  const topo = document.getElementById("topo");
+  const botao = document.getElementById("abrir-menu");
+  const veu = document.getElementById("veu");
+  if (!topo || !botao) return;
+  const menu = document.getElementById("menu-principal");
+
+  function alternar(abrir) {
+    topo.classList.toggle("aberto", abrir);
+    botao.setAttribute("aria-expanded", String(abrir));
+    botao.setAttribute("aria-label", abrir ? "Fechar menu" : "Abrir menu");
+    veu.hidden = !abrir;
+    if (abrir) menu.querySelector("a, button")?.focus();
+  }
+
+  botao.addEventListener("click", () => alternar(!topo.classList.contains("aberto")));
+  veu.addEventListener("click", () => alternar(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && topo.classList.contains("aberto")) { alternar(false); botao.focus(); }
+  });
+  menu.addEventListener("click", (e) => { if (e.target.closest("a")) alternar(false); });
+  window.matchMedia("(min-width: 761px)").addEventListener("change", (e) => { if (e.matches) alternar(false); });
+})();
